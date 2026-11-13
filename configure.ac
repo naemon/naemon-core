@@ -161,8 +161,8 @@ AC_ARG_WITH([tempdir],
 [AS_HELP_STRING([--with-tempdir],
 [specify the temp directory @<:@default="${localstatedir}/cache/naemon"@:>@])],
 [], [with_tempdir="\${localstatedir}/cache/naemon"])
-TMPDIR="$with_tempdir"
-AC_SUBST(TMPDIR)
+tempdir="$with_tempdir"
+AC_SUBST(tempdir)
 
 # Determine the check results directory
 AC_ARG_WITH([checkresultdir],

@@ -159,7 +159,7 @@ temp_file=@localstatedir@/naemon.tmp
 # This is path where Naemon can create temp files for service and
 # host check results, etc.
 
-temp_path=@TMPDIR@
+temp_path=@tempdir@
 
 
 
@@ -183,7 +183,7 @@ event_broker_options=-1
 #
 #   broker_module=<modulepath> [moduleargs]
 
-#broker_module=@libdir@/naemon-livestatus/livestatus.so @TMPDIR@/live
+#broker_module=@libdir@/naemon-livestatus/livestatus.so @tempdir@/live
 #broker_module=/somewhere/module1.o
 #broker_module=/somewhere/module2.o arg1 arg2=3 debug=0
 

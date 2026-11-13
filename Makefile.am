@@ -181,7 +181,7 @@ $(CONFIG_FILES) : % : %.in
 		-e 's,@naemon_user[@],$(naemon_user),g' \
 		-e 's,@naemon_group[@],$(naemon_group),g' \
 		-e 's,@CHECKRESULTDIR[@],$(CHECKRESULTDIR),g' \
-		-e 's,@TMPDIR[@],$(TMPDIR),g' \
+		-e 's,@tempdir[@],$(tempdir),g' \
 		-e 's,@VERSION[@],$(VERSION),g' \
 		-e 's,@MAIL_PROG[@],$(MAIL_PROG),g' \
 		$< > $@
