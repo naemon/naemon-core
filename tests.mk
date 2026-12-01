@@ -144,7 +144,7 @@ tests_test_nm_writebuf_CPPFLAGS = $(TESTSCPPFLAGS)
 
 tests_test_timeperiod_daycache_SOURCES = tests/test-timeperiod-daycache.c
 tests_test_timeperiod_daycache_LDADD = $(TESTSLDADD)
-tests_test_timeperiod_daycache_LDFLAGS = $(TESTSLDFLAGS)
+tests_test_timeperiod_daycache_LDFLAGS = $(TESTSLDFLAGS) -pthread
 tests_test_timeperiod_daycache_CPPFLAGS = $(TESTSCPPFLAGS)
 
 tests_test_external_command_nebcallback_SOURCES = tests/test-external-command-nebcallback.c
