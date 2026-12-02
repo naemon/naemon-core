@@ -432,15 +432,18 @@ int xpddefault_preprocess_file_templates(char *template)
 {
 	char *tempbuf;
 	unsigned int x, y;
+	size_t len;
 
 	if (template == NULL)
 		return OK;
 
+	len = strlen(template);
+
 	/* allocate temporary buffer */
-	tempbuf = nm_malloc(strlen(template) + 1);
+	tempbuf = nm_malloc(len + 1);
 	strcpy(tempbuf, "");
 
-	for (x = 0, y = 0; x < strlen(template); x++, y++) {
+	for (x = 0, y = 0; x < len; x++, y++) {
 		if (template[x] == '\\') {
 			if (template[x + 1] == 't') {
 				tempbuf[y] = '\t';
