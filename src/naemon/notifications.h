@@ -86,6 +86,7 @@ typedef struct notify_list {
 const char *notification_reason_name(enum NotificationReason reason_type);
 void grab_notification_macros_r(nagios_macros *mac, host *hst, service *svc, int type, const char *author, const char *data);
 void clear_notification_macros_r(nagios_macros *mac);
+void log_notification_r(nagios_macros *mac, const char *contact_name, host *hst, service *svc, int type, const char *command_name);
 int check_service_notification_viability(service *, int, int);			/* checks viability of notifying all contacts about a service */
 int is_valid_escalation_for_service_notification(service *, serviceescalation *, int);	/* checks if an escalation entry is valid for a particular service notification */
 int should_service_notification_be_escalated(service *);			/* checks if a service notification should be escalated */
