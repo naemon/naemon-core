@@ -193,6 +193,26 @@ int get_raw_command_line_r(nagios_macros *mac, command *cmd_ptr, char *cmd, char
 	return OK;
 }
 
+/* resolves a command and expands its macros; *processed is NULL unless OK is returned */
+int process_command_line_r(nagios_macros *mac, command *cmd_ptr, char *cmd, char **processed, int macro_options, int debug_type, const char *what)
+{
+	char *raw = NULL;
+
+	*processed = NULL;
+	get_raw_command_line_r(mac, cmd_ptr, cmd, &raw, macro_options);
+	if (raw == NULL)
+		return ERROR;
+
+	log_debug_info(debug_type, 2, "Raw %s command line: %s\n", what, raw);
+	process_macros_r(mac, raw, processed, macro_options);
+	nm_free(raw);
+	if (*processed == NULL)
+		return ERROR;
+
+	log_debug_info(debug_type, 2, "Processed %s command line: %s\n", what, *processed);
+	return OK;
+}
+
 /* grab macros that are specific to a particular host */
 int grab_host_macros_r(nagios_macros *mac, host *hst)
 {
