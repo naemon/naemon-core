@@ -974,7 +974,6 @@ int notify_contact_of_service(nagios_macros *mac, contact *cntct, service *svc, 
 	commandsmember *temp_commandsmember = NULL;
 	char *command_name = NULL;
 	char *command_name_ptr = NULL;
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	struct timeval start_time, end_time;
 	struct timeval method_start_time, method_end_time;
@@ -1009,16 +1008,7 @@ int notify_contact_of_service(nagios_macros *mac, contact *cntct, service *svc, 
 		else if (NEBERROR_CALLBACKOVERRIDE == neb_result)
 			continue ;
 
-		get_raw_command_line_r(mac, temp_commandsmember->command_ptr, temp_commandsmember->command, &raw_command, macro_options);
-		if (raw_command == NULL)
-			continue;
-
-		log_debug_info(DEBUGL_NOTIFICATIONS, 2, "Raw notification command: %s\n", raw_command);
-
-		/* process any macros contained in the argument */
-		process_macros_r(mac, raw_command, &processed_command, macro_options);
-		nm_free(raw_command);
-		if (processed_command == NULL)
+		if (process_command_line_r(mac, temp_commandsmember->command_ptr, temp_commandsmember->command, &processed_command, macro_options, DEBUGL_NOTIFICATIONS, "notification") != OK)
 			continue;
 
 		/* get the command name */
@@ -1027,9 +1017,7 @@ int notify_contact_of_service(nagios_macros *mac, contact *cntct, service *svc, 
 
 		/* run the notification command... */
 
-		log_debug_info(DEBUGL_NOTIFICATIONS, 2, "Processed notification command: %s\n", processed_command);
-
-		/* log the notification to program log file */
+			/* log the notification to program log file */
 		if (log_notifications == TRUE) {
 			log_notification_r(mac, cntct->name, svc->host_ptr, svc, type, command_name_ptr);
 		}
@@ -1743,7 +1731,6 @@ int notify_contact_of_host(nagios_macros *mac, contact *cntct, host *hst, int ty
 	commandsmember *temp_commandsmember = NULL;
 	char *command_name = NULL;
 	char *command_name_ptr = NULL;
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	struct timeval start_time;
 	struct timeval end_time;
@@ -1780,16 +1767,7 @@ int notify_contact_of_host(nagios_macros *mac, contact *cntct, host *hst, int ty
 		else if (NEBERROR_CALLBACKOVERRIDE == neb_result)
 			continue ;
 
-		get_raw_command_line_r(mac, temp_commandsmember->command_ptr, temp_commandsmember->command, &raw_command, macro_options);
-		if (raw_command == NULL)
-			continue;
-
-		log_debug_info(DEBUGL_NOTIFICATIONS, 2, "Raw notification command: %s\n", raw_command);
-
-		/* process any macros contained in the argument */
-		process_macros_r(mac, raw_command, &processed_command, macro_options);
-		nm_free(raw_command);
-		if (processed_command == NULL)
+		if (process_command_line_r(mac, temp_commandsmember->command_ptr, temp_commandsmember->command, &processed_command, macro_options, DEBUGL_NOTIFICATIONS, "notification") != OK)
 			continue;
 
 		/* get the command name */
@@ -1798,9 +1776,7 @@ int notify_contact_of_host(nagios_macros *mac, contact *cntct, host *hst, int ty
 
 		/* run the notification command... */
 
-		log_debug_info(DEBUGL_NOTIFICATIONS, 2, "Processed notification command: %s\n", processed_command);
-
-		/* log the notification to program log file */
+			/* log the notification to program log file */
 		if (log_notifications == TRUE) {
 			log_notification_r(mac, cntct->name, hst, NULL, type, command_name_ptr);
 		}
@@ -2196,7 +2172,6 @@ int add_notification(notification **notification_list, nagios_macros *mac, conta
 int run_global_service_notification_handler(nagios_macros *mac, service *svc, int type, char *not_author, char *not_data, int options, int escalated) {
 	char *command_name = NULL;
 	char *command_name_ptr = NULL;
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	struct timeval start_time, end_time;
 	int macro_options = STRIP_ILLEGAL_MACRO_CHARS | ESCAPE_MACRO_CHARS;
@@ -2225,16 +2200,7 @@ int run_global_service_notification_handler(nagios_macros *mac, service *svc, in
 	else if (NEBERROR_CALLBACKOVERRIDE == neb_result)
 		return OK;
 
-	get_raw_command_line_r(mac, global_service_notification_handler_ptr, global_service_notification_handler, &raw_command, macro_options);
-	if (raw_command == NULL)
-		return ERROR;
-
-	log_debug_info(DEBUGL_NOTIFICATIONS, 2, "Raw notification command: %s\n", raw_command);
-
-	/* process any macros contained in the argument */
-	process_macros_r(mac, raw_command, &processed_command, macro_options);
-	nm_free(raw_command);
-	if (processed_command == NULL)
+	if (process_command_line_r(mac, global_service_notification_handler_ptr, global_service_notification_handler, &processed_command, macro_options, DEBUGL_NOTIFICATIONS, "notification") != OK)
 		return ERROR;
 
 	/* get the command name */
@@ -2242,8 +2208,6 @@ int run_global_service_notification_handler(nagios_macros *mac, service *svc, in
 	command_name_ptr = strtok(command_name, "!");
 
 	/* run the notification command... */
-
-	log_debug_info(DEBUGL_NOTIFICATIONS, 2, "Processed notification command: %s\n", processed_command);
 
 	/* log the notification to program log file */
 	if (log_global_notifications == TRUE) {
@@ -2276,7 +2240,6 @@ int run_global_service_notification_handler(nagios_macros *mac, service *svc, in
 int run_global_host_notification_handler(nagios_macros *mac, host *hst, int type, char *not_author, char *not_data, int options, int escalated) {
 	char *command_name = NULL;
 	char *command_name_ptr = NULL;
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	struct timeval start_time;
 	struct timeval end_time;
@@ -2306,16 +2269,7 @@ int run_global_host_notification_handler(nagios_macros *mac, host *hst, int type
 	else if (NEBERROR_CALLBACKOVERRIDE == neb_result)
 		return OK;
 
-	get_raw_command_line_r(mac, global_host_notification_handler_ptr, global_host_notification_handler, &raw_command, macro_options);
-	if (raw_command == NULL)
-		return ERROR;
-
-	log_debug_info(DEBUGL_NOTIFICATIONS, 2, "Raw notification command: %s\n", raw_command);
-
-	/* process any macros contained in the argument */
-	process_macros_r(mac, raw_command, &processed_command, macro_options);
-	nm_free(raw_command);
-	if (processed_command == NULL)
+	if (process_command_line_r(mac, global_host_notification_handler_ptr, global_host_notification_handler, &processed_command, macro_options, DEBUGL_NOTIFICATIONS, "notification") != OK)
 		return ERROR;
 
 	/* get the command name */
@@ -2323,8 +2277,6 @@ int run_global_host_notification_handler(nagios_macros *mac, host *hst, int type
 	command_name_ptr = strtok(command_name, "!");
 
 	/* run the notification command... */
-
-	log_debug_info(DEBUGL_NOTIFICATIONS, 2, "Processed notification command: %s\n", processed_command);
 
 	/* log the notification to program log file */
 	if (log_global_notifications == TRUE) {

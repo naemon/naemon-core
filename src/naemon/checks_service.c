@@ -343,7 +343,6 @@ static void handle_service_check_event(struct nm_event_execution_properties *evp
 static int run_scheduled_service_check(service *svc, int check_options, double latency)
 {
 	nagios_macros mac;
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	struct timeval start_time, end_time;
 	host *temp_host = NULL;
@@ -396,19 +395,9 @@ static int run_scheduled_service_check(service *svc, int check_options, double l
 	grab_host_macros_r(&mac, temp_host);
 	grab_service_macros_r(&mac, svc);
 
-	get_raw_command_line_r(&mac, svc->check_command_ptr, svc->check_command, &raw_command, macro_options);
-	if (raw_command == NULL) {
+	if (process_command_line_r(&mac, svc->check_command_ptr, svc->check_command, &processed_command, macro_options, DEBUGL_CHECKS, "check") != OK) {
 		clear_volatile_macros_r(&mac);
-		log_debug_info(DEBUGL_CHECKS, 0, "Raw check command for service '%s' on host '%s' was NULL - aborting.\n", svc->description, svc->host_name);
-		return ERROR;
-	}
-
-	/* process any macros contained in the argument */
-	process_macros_r(&mac, raw_command, &processed_command, macro_options);
-	nm_free(raw_command);
-	if (processed_command == NULL) {
-		clear_volatile_macros_r(&mac);
-		log_debug_info(DEBUGL_CHECKS, 0, "Processed check command for service '%s' on host '%s' was NULL - aborting.\n", svc->description, svc->host_name);
+		log_debug_info(DEBUGL_CHECKS, 0, "Check command for service '%s' on host '%s' could not be processed - aborting.\n", svc->description, svc->host_name);
 		return ERROR;
 	}
 

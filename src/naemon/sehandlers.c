@@ -51,7 +51,6 @@ void obsessive_compulsive_job_handler(struct wproc_result *wpres, void *data, in
 /* handles service check results in an obsessive compulsive manner... */
 int obsessive_compulsive_service_check_processor(service *svc)
 {
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	int macro_options = STRIP_ILLEGAL_MACRO_CHARS | ESCAPE_MACRO_CHARS;
 	nagios_macros mac;
@@ -72,23 +71,10 @@ int obsessive_compulsive_service_check_processor(service *svc)
 	memset(&mac, 0, sizeof(mac));
 	grab_service_macros_r(&mac, svc);
 
-	get_raw_command_line_r(&mac, ocsp_command_ptr, ocsp_command, &raw_command, macro_options);
-	if (raw_command == NULL) {
+	if (process_command_line_r(&mac, ocsp_command_ptr, ocsp_command, &processed_command, macro_options, DEBUGL_CHECKS, "obsessive compulsive service processor") != OK) {
 		clear_volatile_macros_r(&mac);
 		return ERROR;
 	}
-
-	log_debug_info(DEBUGL_CHECKS, 2, "Raw obsessive compulsive service processor command line: %s\n", raw_command);
-
-	/* process any macros in the raw command line */
-	process_macros_r(&mac, raw_command, &processed_command, macro_options);
-	nm_free(raw_command);
-	if (processed_command == NULL) {
-		clear_volatile_macros_r(&mac);
-		return ERROR;
-	}
-
-	log_debug_info(DEBUGL_CHECKS, 2, "Processed obsessive compulsive service processor command line: %s\n", processed_command);
 
 	/* run the command through a worker */
 	ocj = nm_calloc(1, sizeof(struct obsessive_compulsive_job));
@@ -109,7 +95,6 @@ int obsessive_compulsive_service_check_processor(service *svc)
 /* handles host check results in an obsessive compulsive manner... */
 int obsessive_compulsive_host_check_processor(host *hst)
 {
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	int macro_options = STRIP_ILLEGAL_MACRO_CHARS | ESCAPE_MACRO_CHARS;
 	nagios_macros mac;
@@ -130,23 +115,10 @@ int obsessive_compulsive_host_check_processor(host *hst)
 	memset(&mac, 0, sizeof(mac));
 	grab_host_macros_r(&mac, hst);
 
-	get_raw_command_line_r(&mac, ochp_command_ptr, ochp_command, &raw_command, macro_options);
-	if (raw_command == NULL) {
+	if (process_command_line_r(&mac, ochp_command_ptr, ochp_command, &processed_command, macro_options, DEBUGL_CHECKS, "obsessive compulsive host processor") != OK) {
 		clear_volatile_macros_r(&mac);
 		return ERROR;
 	}
-
-	log_debug_info(DEBUGL_CHECKS, 2, "Raw obsessive compulsive host processor command line: %s\n", raw_command);
-
-	/* process any macros in the raw command line */
-	process_macros_r(&mac, raw_command, &processed_command, macro_options);
-	nm_free(raw_command);
-	if (processed_command == NULL) {
-		clear_volatile_macros_r(&mac);
-		return ERROR;
-	}
-
-	log_debug_info(DEBUGL_CHECKS, 2, "Processed obsessive compulsive host processor command line: %s\n", processed_command);
 
 	/* run the command through a worker */
 	ocj = nm_calloc(1, sizeof(struct obsessive_compulsive_job));
@@ -215,7 +187,6 @@ int handle_service_event(service *svc)
 /* runs the global service event handler */
 static int run_global_service_event_handler(nagios_macros *mac, service *svc)
 {
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	char *raw_logentry = NULL;
 	char *processed_logentry = NULL;
@@ -244,20 +215,8 @@ static int run_global_service_event_handler(nagios_macros *mac, service *svc)
 	/* get start time */
 	tv_set(&start_time);
 
-	get_raw_command_line_r(mac, global_service_event_handler_ptr, global_service_event_handler, &raw_command, macro_options);
-	if (raw_command == NULL) {
+	if (process_command_line_r(mac, global_service_event_handler_ptr, global_service_event_handler, &processed_command, macro_options, DEBUGL_EVENTHANDLERS, "global service event handler") != OK)
 		return ERROR;
-	}
-
-	log_debug_info(DEBUGL_EVENTHANDLERS, 2, "Raw global service event handler command line: %s\n", raw_command);
-
-	/* process any macros in the raw command line */
-	process_macros_r(mac, raw_command, &processed_command, macro_options);
-	nm_free(raw_command);
-	if (processed_command == NULL)
-		return ERROR;
-
-	log_debug_info(DEBUGL_EVENTHANDLERS, 2, "Processed global service event handler command line: %s\n", processed_command);
 
 	if (log_event_handlers == TRUE) {
 		nm_asprintf(&raw_logentry, "GLOBAL SERVICE EVENT HANDLER: %s;%s;$SERVICESTATE$;$SERVICESTATETYPE$;$SERVICEATTEMPT$;%s\n", svc->host_name, svc->description, global_service_event_handler);
@@ -301,7 +260,6 @@ static int run_global_service_event_handler(nagios_macros *mac, service *svc)
 /* runs a service event handler command */
 static int run_service_event_handler(nagios_macros *mac, service *svc)
 {
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	char *raw_logentry = NULL;
 	char *processed_logentry = NULL;
@@ -326,19 +284,8 @@ static int run_service_event_handler(nagios_macros *mac, service *svc)
 	/* get start time */
 	tv_set(&start_time);
 
-	get_raw_command_line_r(mac, svc->event_handler_ptr, svc->event_handler, &raw_command, macro_options);
-	if (raw_command == NULL)
+	if (process_command_line_r(mac, svc->event_handler_ptr, svc->event_handler, &processed_command, macro_options, DEBUGL_EVENTHANDLERS, "service event handler") != OK)
 		return ERROR;
-
-	log_debug_info(DEBUGL_EVENTHANDLERS, 2, "Raw service event handler command line: %s\n", raw_command);
-
-	/* process any macros in the raw command line */
-	process_macros_r(mac, raw_command, &processed_command, macro_options);
-	nm_free(raw_command);
-	if (processed_command == NULL)
-		return ERROR;
-
-	log_debug_info(DEBUGL_EVENTHANDLERS, 2, "Processed service event handler command line: %s\n", processed_command);
 
 	if (log_event_handlers == TRUE) {
 		nm_asprintf(&raw_logentry, "SERVICE EVENT HANDLER: %s;%s;$SERVICESTATE$;$SERVICESTATETYPE$;$SERVICEATTEMPT$;%s\n", svc->host_name, svc->description, svc->event_handler);
@@ -417,7 +364,6 @@ int handle_host_event(host *hst)
 /* runs the global host event handler */
 static int run_global_host_event_handler(nagios_macros *mac, const host *const hst)
 {
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	char *raw_logentry = NULL;
 	char *processed_logentry = NULL;
@@ -446,19 +392,8 @@ static int run_global_host_event_handler(nagios_macros *mac, const host *const h
 	/* get start time */
 	tv_set(&start_time);
 
-	get_raw_command_line_r(mac, global_host_event_handler_ptr, global_host_event_handler, &raw_command, macro_options);
-	if (raw_command == NULL)
+	if (process_command_line_r(mac, global_host_event_handler_ptr, global_host_event_handler, &processed_command, macro_options, DEBUGL_EVENTHANDLERS, "global host event handler") != OK)
 		return ERROR;
-
-	log_debug_info(DEBUGL_EVENTHANDLERS, 2, "Raw global host event handler command line: %s\n", raw_command);
-
-	/* process any macros in the raw command line */
-	process_macros_r(mac, raw_command, &processed_command, macro_options);
-	nm_free(raw_command);
-	if (processed_command == NULL)
-		return ERROR;
-
-	log_debug_info(DEBUGL_EVENTHANDLERS, 2, "Processed global host event handler command line: %s\n", processed_command);
 
 	if (log_event_handlers == TRUE) {
 		nm_asprintf(&raw_logentry, "GLOBAL HOST EVENT HANDLER: %s;$HOSTSTATE$;$HOSTSTATETYPE$;$HOSTATTEMPT$;%s\n", hst->name, global_host_event_handler);
@@ -502,7 +437,6 @@ static int run_global_host_event_handler(nagios_macros *mac, const host *const h
 /* runs a host event handler command */
 static int run_host_event_handler(nagios_macros *mac, const host *const hst)
 {
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	char *raw_logentry = NULL;
 	char *processed_logentry = NULL;
@@ -527,19 +461,8 @@ static int run_host_event_handler(nagios_macros *mac, const host *const hst)
 	/* get start time */
 	tv_set(&start_time);
 
-	get_raw_command_line_r(mac, hst->event_handler_ptr, hst->event_handler, &raw_command, macro_options);
-	if (raw_command == NULL)
+	if (process_command_line_r(mac, hst->event_handler_ptr, hst->event_handler, &processed_command, macro_options, DEBUGL_EVENTHANDLERS, "host event handler") != OK)
 		return ERROR;
-
-	log_debug_info(DEBUGL_EVENTHANDLERS, 2, "Raw host event handler command line: %s\n", raw_command);
-
-	/* process any macros in the raw command line */
-	process_macros_r(mac, raw_command, &processed_command, macro_options);
-	nm_free(raw_command);
-	if (processed_command == NULL)
-		return ERROR;
-
-	log_debug_info(DEBUGL_EVENTHANDLERS, 2, "Processed host event handler command line: %s\n", processed_command);
 
 	if (log_event_handlers == TRUE) {
 		nm_asprintf(&raw_logentry, "HOST EVENT HANDLER: %s;$HOSTSTATE$;$HOSTSTATETYPE$;$HOSTATTEMPT$;%s\n", hst->name, hst->event_handler);

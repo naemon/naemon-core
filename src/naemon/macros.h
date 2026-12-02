@@ -233,6 +233,7 @@ int process_macros_r(nagios_macros *mac, char *, char **, int);
 
 /* given a raw command line, determine the actual command to run */
 int get_raw_command_line_r(nagios_macros *mac, command *, char *, char **, int);
+int process_command_line_r(nagios_macros *mac, command *, char *, char **, int, int, const char *);
 
 /*
  * These functions updates *mac with the values from

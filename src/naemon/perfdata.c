@@ -338,7 +338,6 @@ static void xpddefault_perfdata_job_handler(struct wproc_result *wpres, void *da
 /* runs the service performance data command */
 static int xpddefault_run_service_performance_data_command(nagios_macros *mac, service *svc)
 {
-	char *raw_command_line = NULL;
 	char *processed_command_line = NULL;
 	int result = OK;
 	int macro_options = STRIP_ILLEGAL_MACRO_CHARS | ESCAPE_MACRO_CHARS;
@@ -350,19 +349,9 @@ static int xpddefault_run_service_performance_data_command(nagios_macros *mac, s
 	if (service_perfdata_command == NULL)
 		return OK;
 
-	get_raw_command_line_r(mac, service_perfdata_command_ptr, service_perfdata_command, &raw_command_line, macro_options);
-	if (raw_command_line == NULL)
+	if (process_command_line_r(mac, service_perfdata_command_ptr, service_perfdata_command, &processed_command_line, macro_options, DEBUGL_PERFDATA, "service performance data") != OK)
 		return ERROR;
 
-	log_debug_info(DEBUGL_PERFDATA, 2, "Raw service performance data command line: %s\n", raw_command_line);
-
-	/* process any macros in the raw command line */
-	process_macros_r(mac, raw_command_line, &processed_command_line, macro_options);
-	nm_free(raw_command_line);
-	if (processed_command_line == NULL)
-		return ERROR;
-
-	log_debug_info(DEBUGL_PERFDATA, 2, "Processed service performance data command line: %s\n", processed_command_line);
 	wproc_run_callback(processed_command_line, perfdata_timeout, xpddefault_perfdata_job_handler, NULL, mac);
 
 	nm_free(processed_command_line);
@@ -374,7 +363,6 @@ static int xpddefault_run_service_performance_data_command(nagios_macros *mac, s
 /* runs the host performance data command */
 static int xpddefault_run_host_performance_data_command(nagios_macros *mac, host *hst)
 {
-	char *raw_command_line = NULL;
 	char *processed_command_line = NULL;
 	int result = OK;
 	int macro_options = STRIP_ILLEGAL_MACRO_CHARS | ESCAPE_MACRO_CHARS;
@@ -386,19 +374,8 @@ static int xpddefault_run_host_performance_data_command(nagios_macros *mac, host
 	if (host_perfdata_command == NULL)
 		return OK;
 
-	get_raw_command_line_r(mac, host_perfdata_command_ptr, host_perfdata_command, &raw_command_line, macro_options);
-	if (raw_command_line == NULL)
+	if (process_command_line_r(mac, host_perfdata_command_ptr, host_perfdata_command, &processed_command_line, macro_options, DEBUGL_PERFDATA, "host performance data") != OK)
 		return ERROR;
-
-	log_debug_info(DEBUGL_PERFDATA, 2, "Raw host performance data command line: %s\n", raw_command_line);
-
-	/* process any macros in the raw command line */
-	process_macros_r(mac, raw_command_line, &processed_command_line, macro_options);
-	nm_free(raw_command_line);
-	if (!processed_command_line)
-		return ERROR;
-
-	log_debug_info(DEBUGL_PERFDATA, 2, "Processed host performance data command line: %s\n", processed_command_line);
 
 	/* run the command */
 	wproc_run_callback(processed_command_line, perfdata_timeout, xpddefault_perfdata_job_handler, NULL, mac);
@@ -581,7 +558,6 @@ static void xpddefault_process_host_job_handler(struct wproc_result *wpres, void
 /* periodically process the host perf data file */
 static void xpddefault_process_host_perfdata_file(struct nm_event_execution_properties *evprop)
 {
-	char *raw_command_line = NULL;
 	char *processed_command_line = NULL;
 	int macro_options = STRIP_ILLEGAL_MACRO_CHARS | ESCAPE_MACRO_CHARS;
 	nagios_macros mac;
@@ -600,23 +576,10 @@ static void xpddefault_process_host_perfdata_file(struct nm_event_execution_prop
 		/* init macros */
 		memset(&mac, 0, sizeof(mac));
 
-		get_raw_command_line_r(&mac, host_perfdata_file_processing_command_ptr, host_perfdata_file_processing_command, &raw_command_line, macro_options);
-		if (raw_command_line == NULL) {
+		if (process_command_line_r(&mac, host_perfdata_file_processing_command_ptr, host_perfdata_file_processing_command, &processed_command_line, macro_options, DEBUGL_PERFDATA, "host performance data file processing") != OK) {
 			clear_volatile_macros_r(&mac);
 			return; /* ERROR */
 		}
-
-		log_debug_info(DEBUGL_PERFDATA, 2, "Raw host performance data file processing command line: %s\n", raw_command_line);
-
-		/* process any macros in the raw command line */
-		process_macros_r(&mac, raw_command_line, &processed_command_line, macro_options);
-		nm_free(raw_command_line);
-		if (processed_command_line == NULL) {
-			clear_volatile_macros_r(&mac);
-			return; /* ERROR */
-		}
-
-		log_debug_info(DEBUGL_PERFDATA, 2, "Processed host performance data file processing command line: %s\n", processed_command_line);
 
 		if (host_perfdata_fd >= 0) {
 
@@ -650,7 +613,6 @@ static void xpddefault_process_service_job_handler(struct wproc_result *wpres, v
 /* periodically process the service perf data file */
 static void xpddefault_process_service_perfdata_file(struct nm_event_execution_properties *evprop)
 {
-	char *raw_command_line = NULL;
 	char *processed_command_line = NULL;
 	int macro_options = STRIP_ILLEGAL_MACRO_CHARS | ESCAPE_MACRO_CHARS;
 	nagios_macros mac;
@@ -669,23 +631,10 @@ static void xpddefault_process_service_perfdata_file(struct nm_event_execution_p
 		/* init macros */
 		memset(&mac, 0, sizeof(mac));
 
-		get_raw_command_line_r(&mac, service_perfdata_file_processing_command_ptr, service_perfdata_file_processing_command, &raw_command_line, macro_options);
-		if (raw_command_line == NULL) {
+		if (process_command_line_r(&mac, service_perfdata_file_processing_command_ptr, service_perfdata_file_processing_command, &processed_command_line, macro_options, DEBUGL_PERFDATA, "service performance data file processing") != OK) {
 			clear_volatile_macros_r(&mac);
 			return; /* ERROR */
 		}
-
-		log_debug_info(DEBUGL_PERFDATA, 2, "Raw service performance data file processing command line: %s\n", raw_command_line);
-
-		/* process any macros in the raw command line */
-		process_macros_r(&mac, raw_command_line, &processed_command_line, macro_options);
-		nm_free(raw_command_line);
-		if (processed_command_line == NULL) {
-			clear_volatile_macros_r(&mac);
-			return; /* ERROR */
-		}
-
-		log_debug_info(DEBUGL_PERFDATA, 2, "Processed service performance data file processing command line: %s\n", processed_command_line);
 
 		if (service_perfdata_fd >= 0) {
 			if (flush_perfdata(service_perfdata_bq, service_perfdata_fd, service_perfdata_file) == 0) {

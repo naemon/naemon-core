@@ -223,7 +223,6 @@ static void handle_host_check_event(struct nm_event_execution_properties *evprop
 static int run_async_host_check(host *hst, int check_options, double latency)
 {
 	nagios_macros mac;
-	char *raw_command = NULL;
 	char *processed_command = NULL;
 	struct timeval start_time, end_time;
 	check_result *cr;
@@ -327,19 +326,9 @@ static int run_async_host_check(host *hst, int check_options, double latency)
 	memset(&mac, 0, sizeof(mac));
 	grab_host_macros_r(&mac, hst);
 
-	get_raw_command_line_r(&mac, hst->check_command_ptr, hst->check_command, &raw_command, macro_options);
-	if (raw_command == NULL) {
+	if (process_command_line_r(&mac, hst->check_command_ptr, hst->check_command, &processed_command, macro_options, DEBUGL_CHECKS, "check") != OK) {
 		clear_volatile_macros_r(&mac);
-		log_debug_info(DEBUGL_CHECKS, 0, "Raw check command for host '%s' was NULL - aborting.\n", hst->name);
-		return ERROR;
-	}
-
-	/* process any macros contained in the argument */
-	process_macros_r(&mac, raw_command, &processed_command, macro_options);
-	nm_free(raw_command);
-	if (processed_command == NULL) {
-		clear_volatile_macros_r(&mac);
-		log_debug_info(DEBUGL_CHECKS, 0, "Processed check command for host '%s' was NULL - aborting.\n", hst->name);
+		log_debug_info(DEBUGL_CHECKS, 0, "Check command for host '%s' could not be processed - aborting.\n", hst->name);
 		return ERROR;
 	}
 
