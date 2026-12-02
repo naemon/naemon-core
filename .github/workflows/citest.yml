@@ -7,17 +7,29 @@ on:
 
 jobs:
   citest:
-    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: optimized
+          - name: optimized (x86_64)
             cflags: "-O2"
-          - name: debug
+            runs-on: ubuntu-26.04
+          - name: optimized (arm64)
+            cflags: "-O2"
+            runs-on: ubuntu-26.04-arm
+          - name: debug (x86_64)
             cflags: "-g -O0"
-          - name: address-sanitizer
+            runs-on: ubuntu-26.04
+          - name: debug (arm64)
+            cflags: "-g -O0"
+            runs-on: ubuntu-26.04-arm
+          - name: address-sanitizer (x86_64)
             cflags: "-g -O0 -fsanitize=address -fno-omit-frame-pointer"
+            runs-on: ubuntu-26.04
+          - name: address-sanitizer (arm64)
+            cflags: "-g -O0 -fsanitize=address -fno-omit-frame-pointer"
+            runs-on: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runs-on }}
     name: CI (${{ matrix.name }})
     steps:
       - uses: actions/checkout@main
