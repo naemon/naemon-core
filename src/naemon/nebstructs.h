@@ -359,6 +359,7 @@ typedef struct nebstruct_contact_notification_method_struct {
 	int             escalated;
 	void            *object_ptr;
 	void            *contact_ptr;
+	char            *recipients;
 } nebstruct_contact_notification_method_data;
 
 

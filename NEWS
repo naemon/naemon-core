@@ -1,5 +1,9 @@
 next
 ====
+Breaking changes:
+* increased CURRENT_NEB_API_VERSION to 10, this means you have to recompile your NEB modules.
+  nebstruct_contact_notification_method_data gained a recipients member, so the struct
+  layout changed.
 Bugfixes:
 * External commands now strip illegal macro output characters when setting
   custom variables. Values from configuration files are preserved.

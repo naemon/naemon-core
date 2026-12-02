@@ -1002,7 +1002,7 @@ int notify_contact_of_service(nagios_macros *mac, contact *cntct, service *svc, 
 
 		method_end_time.tv_sec = 0L;
 		method_end_time.tv_usec = 0L;
-		neb_result = broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_START, NEBFLAG_NONE, NEBATTR_NONE, SERVICE_NOTIFICATION, type, method_start_time, method_end_time, (void *)svc, cntct, temp_commandsmember->command, not_author, not_data, escalated);
+		neb_result = broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_START, NEBFLAG_NONE, NEBATTR_NONE, SERVICE_NOTIFICATION, type, method_start_time, method_end_time, (void *)svc, cntct, temp_commandsmember->command, not_author, not_data, escalated, mac->x[MACRO_NOTIFICATIONRECIPIENTS]);
 		if (NEBERROR_CALLBACKCANCEL == neb_result)
 			break ;
 		else if (NEBERROR_CALLBACKOVERRIDE == neb_result)
@@ -1038,7 +1038,7 @@ int notify_contact_of_service(nagios_macros *mac, contact *cntct, service *svc, 
 		/* get end time */
 		tv_set(&method_end_time);
 
-		broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_END, NEBFLAG_NONE, NEBATTR_NONE, SERVICE_NOTIFICATION, type, method_start_time, method_end_time, (void *)svc, cntct, temp_commandsmember->command, not_author, not_data, escalated);
+		broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_END, NEBFLAG_NONE, NEBATTR_NONE, SERVICE_NOTIFICATION, type, method_start_time, method_end_time, (void *)svc, cntct, temp_commandsmember->command, not_author, not_data, escalated, mac->x[MACRO_NOTIFICATIONRECIPIENTS]);
 	}
 
 	/* get end time */
@@ -1761,7 +1761,7 @@ int notify_contact_of_host(nagios_macros *mac, contact *cntct, host *hst, int ty
 
 		method_end_time.tv_sec = 0L;
 		method_end_time.tv_usec = 0L;
-		neb_result = broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_START, NEBFLAG_NONE, NEBATTR_NONE, HOST_NOTIFICATION, type, method_start_time, method_end_time, (void *)hst, cntct, temp_commandsmember->command, not_author, not_data, escalated);
+		neb_result = broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_START, NEBFLAG_NONE, NEBATTR_NONE, HOST_NOTIFICATION, type, method_start_time, method_end_time, (void *)hst, cntct, temp_commandsmember->command, not_author, not_data, escalated, mac->x[MACRO_NOTIFICATIONRECIPIENTS]);
 		if (NEBERROR_CALLBACKCANCEL == neb_result)
 			break ;
 		else if (NEBERROR_CALLBACKOVERRIDE == neb_result)
@@ -1797,7 +1797,7 @@ int notify_contact_of_host(nagios_macros *mac, contact *cntct, host *hst, int ty
 		/* get end time */
 		tv_set(&method_end_time);
 
-		broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_END, NEBFLAG_NONE, NEBATTR_NONE, HOST_NOTIFICATION, type, method_start_time, method_end_time, (void *)hst, cntct, temp_commandsmember->command, not_author, not_data, escalated);
+		broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_END, NEBFLAG_NONE, NEBATTR_NONE, HOST_NOTIFICATION, type, method_start_time, method_end_time, (void *)hst, cntct, temp_commandsmember->command, not_author, not_data, escalated, mac->x[MACRO_NOTIFICATIONRECIPIENTS]);
 	}
 
 	/* get end time */
@@ -2194,7 +2194,7 @@ int run_global_service_notification_handler(nagios_macros *mac, service *svc, in
 	else if (NEBERROR_CALLBACKOVERRIDE == neb_result)
 		return OK;
 
-	neb_result = broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_START, NEBFLAG_NONE, NEBATTR_NONE, SERVICE_NOTIFICATION, type, start_time, end_time, (void *)svc, NULL, global_service_notification_handler, not_author, not_data, escalated);
+	neb_result = broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_START, NEBFLAG_NONE, NEBATTR_NONE, SERVICE_NOTIFICATION, type, start_time, end_time, (void *)svc, NULL, global_service_notification_handler, not_author, not_data, escalated, mac->x[MACRO_NOTIFICATIONRECIPIENTS]);
 	if (NEBERROR_CALLBACKCANCEL == neb_result)
 		return ERROR;
 	else if (NEBERROR_CALLBACKOVERRIDE == neb_result)
@@ -2227,7 +2227,7 @@ int run_global_service_notification_handler(nagios_macros *mac, service *svc, in
 	nm_free(command_name);
 	nm_free(processed_command);
 
-	broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_END, NEBFLAG_NONE, NEBATTR_NONE, SERVICE_NOTIFICATION, type, start_time, end_time, (void *)svc, NULL, global_service_notification_handler, not_author, not_data, escalated);
+	broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_END, NEBFLAG_NONE, NEBATTR_NONE, SERVICE_NOTIFICATION, type, start_time, end_time, (void *)svc, NULL, global_service_notification_handler, not_author, not_data, escalated, mac->x[MACRO_NOTIFICATIONRECIPIENTS]);
 
 	/* get end time */
 	gettimeofday(&end_time, NULL);
@@ -2263,7 +2263,7 @@ int run_global_host_notification_handler(nagios_macros *mac, host *hst, int type
 	else if (NEBERROR_CALLBACKOVERRIDE == neb_result)
 		return OK;
 
-	neb_result = broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_START, NEBFLAG_NONE, NEBATTR_NONE, HOST_NOTIFICATION, type, start_time, end_time, (void *)hst, NULL, global_host_notification_handler, not_author, not_data, escalated);
+	neb_result = broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_START, NEBFLAG_NONE, NEBATTR_NONE, HOST_NOTIFICATION, type, start_time, end_time, (void *)hst, NULL, global_host_notification_handler, not_author, not_data, escalated, mac->x[MACRO_NOTIFICATIONRECIPIENTS]);
 	if (NEBERROR_CALLBACKCANCEL == neb_result)
 		return ERROR;
 	else if (NEBERROR_CALLBACKOVERRIDE == neb_result)
@@ -2296,7 +2296,7 @@ int run_global_host_notification_handler(nagios_macros *mac, host *hst, int type
 	nm_free(command_name);
 	nm_free(processed_command);
 
-	broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_END, NEBFLAG_NONE, NEBATTR_NONE, HOST_NOTIFICATION, type, start_time, end_time, (void *)hst, NULL, global_host_notification_handler, not_author, not_data, escalated);
+	broker_contact_notification_method_data(NEBTYPE_CONTACTNOTIFICATIONMETHOD_END, NEBFLAG_NONE, NEBATTR_NONE, HOST_NOTIFICATION, type, start_time, end_time, (void *)hst, NULL, global_host_notification_handler, not_author, not_data, escalated, mac->x[MACRO_NOTIFICATIONRECIPIENTS]);
 
 	/* get end time */
 	gettimeofday(&end_time, NULL);

@@ -612,7 +612,7 @@ int broker_contact_notification_data(int type, int flags, int attr, int notifica
 
 
 /* send contact notification data to broker */
-int broker_contact_notification_method_data(int type, int flags, int attr, int notification_type, int reason_type, struct timeval start_time, struct timeval end_time, void *data, contact *cntct, char *cmd, char *ack_author, char *ack_data, int escalated)
+int broker_contact_notification_method_data(int type, int flags, int attr, int notification_type, int reason_type, struct timeval start_time, struct timeval end_time, void *data, contact *cntct, char *cmd, char *ack_author, char *ack_data, int escalated, char *recipients)
 {
 	nebstruct_contact_notification_method_data ds;
 	host *temp_host = NULL;
@@ -665,6 +665,7 @@ int broker_contact_notification_method_data(int type, int flags, int attr, int n
 	ds.ack_author = ack_author;
 	ds.ack_data = ack_data;
 	ds.escalated = escalated;
+	ds.recipients = recipients;
 
 	/* make callbacks */
 	return_code = neb_make_callbacks(NEBCALLBACK_CONTACT_NOTIFICATION_METHOD_DATA, (void *)&ds);
