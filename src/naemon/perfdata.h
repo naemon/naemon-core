@@ -33,6 +33,7 @@ int cleanup_performance_data(void);               /* cleans up performance data 
 
 int update_host_performance_data(host *);         /* updates host performance data */
 int update_service_performance_data(service *);   /* updates service performance data */
+int xpddefault_preprocess_file_templates(char *);  /* turns \t, \r and \n in a template into the real characters */
 
 NAGIOS_END_DECL
 #endif
