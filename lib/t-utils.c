@@ -83,12 +83,9 @@ int t_ok(int success, const char *fmt, ...)
 {
 	va_list ap;
 
-	if (fmt) {
-		va_start(ap, fmt);
-		t_okv(success, fmt, ap);
-		va_end(ap);
-	} else
-		t_okv(success, NULL, NULL);
+	va_start(ap, fmt);
+	t_okv(success, fmt, ap);
+	va_end(ap);
 
 	return success;
 }
