@@ -185,7 +185,7 @@ void broker_service_status(int, int, int, service *);
 void broker_contact_status(int, int, int, contact *);
 neb_cb_resultset * broker_notification_data(int, int, int, int, int, struct timeval, struct timeval, void *, char *, char *, int, int);
 int broker_contact_notification_data(int, int, int, int, int, struct timeval, struct timeval, void *, contact *, char *, char *, int);
-int broker_contact_notification_method_data(int, int, int, int, int, struct timeval, struct timeval, void *, contact *, char *, char *, char *, int);
+int broker_contact_notification_method_data(int, int, int, int, int, struct timeval, struct timeval, void *, contact *, char *, char *, char *, int, char *);
 void broker_adaptive_program_data(int, int, int, int, unsigned long, unsigned long, unsigned long, unsigned long);
 void broker_adaptive_host_data(int, int, int, host *, int, unsigned long, unsigned long);
 void broker_adaptive_service_data(int, int, int, service *, int, unsigned long, unsigned long);
