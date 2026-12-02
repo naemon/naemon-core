@@ -48,7 +48,6 @@ static int flush_perfdata(nm_bufferqueue *bq, int fd, const char *filename);
 static int xpddefault_update_service_performance_data_file(nagios_macros *mac, service *);
 static int xpddefault_update_host_performance_data_file(nagios_macros *mac, host *);
 
-static int xpddefault_preprocess_file_templates(char *);
 
 static int xpddefault_open_perfdata_file(char *perfdata_file, int is_pipe, int append);
 
@@ -429,7 +428,7 @@ static int flush_perfdata(nm_bufferqueue *bq, int fd, const char *filename)
 
 }
 /* processes delimiter characters in templates */
-static int xpddefault_preprocess_file_templates(char *template)
+int xpddefault_preprocess_file_templates(char *template)
 {
 	char *tempbuf;
 	unsigned int x, y;
