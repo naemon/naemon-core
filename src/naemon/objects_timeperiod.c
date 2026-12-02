@@ -520,6 +520,11 @@ static int get_dst_shift(time_t *start, time_t *end)
  * Shared, unlocked state: check_time_against_period() and friends must only be
  * called from the main loop. Livestatus, for one, keeps to that and calls them
  * from a timed event rather than from its query threads.
+ *
+ * The timezone fingerprint is a different matter: timezone, daylight and
+ * tzname[] belong to the C library, and any thread in the process rewrites
+ * them whenever it calls localtime_r(), mktime() or strftime() -- broker
+ * modules do that from their own threads when they log. See tzname_snapshot().
  */
 struct day_cache {
 	time_t midnight;
@@ -543,21 +548,39 @@ static struct day_cache day_cache;
  * localtime_r()/mktime() pair they guard. They catch most switches, not all:
  * see above.
  */
+
+/*
+ * Reads tzname[i] exactly once. glibc rewrites tzname[] in every
+ * localtime_r()/mktime() call, in whichever thread makes it, and sets both
+ * entries to NULL before it fills them in again. Writing
+ * `tzname[i] ? tzname[i] : ""` lets the compiler load the pointer twice, so
+ * another thread can clear it between the check and the use, and strcmp()
+ * then dereferences NULL. The strings themselves are safe to read, glibc never
+ * frees them. A racing update can therefore only make the fingerprint
+ * mismatch, which costs a cache miss and nothing else.
+ */
+static const char *tzname_snapshot(int i)
+{
+	const char *name = *(char *const volatile *)&tzname[i];
+
+	return name ? name : "";
+}
+
 static int day_cache_tz_matches(void)
 {
 	return day_cache.tz_offset == timezone &&
 	       day_cache.tz_daylight == daylight &&
-	       !strcmp(day_cache.tz_name[0], tzname[0] ? tzname[0] : "") &&
-	       !strcmp(day_cache.tz_name[1], tzname[1] ? tzname[1] : "");
+	       !strcmp(day_cache.tz_name[0], tzname_snapshot(0)) &&
+	       !strcmp(day_cache.tz_name[1], tzname_snapshot(1));
 }
 
 static void day_cache_store_tz(void)
 {
 	day_cache.tz_offset = timezone;
 	day_cache.tz_daylight = daylight;
-	strncpy(day_cache.tz_name[0], tzname[0] ? tzname[0] : "", sizeof(day_cache.tz_name[0]) - 1);
+	strncpy(day_cache.tz_name[0], tzname_snapshot(0), sizeof(day_cache.tz_name[0]) - 1);
 	day_cache.tz_name[0][sizeof(day_cache.tz_name[0]) - 1] = '\0';
-	strncpy(day_cache.tz_name[1], tzname[1] ? tzname[1] : "", sizeof(day_cache.tz_name[1]) - 1);
+	strncpy(day_cache.tz_name[1], tzname_snapshot(1), sizeof(day_cache.tz_name[1]) - 1);
 	day_cache.tz_name[1][sizeof(day_cache.tz_name[1]) - 1] = '\0';
 }
 

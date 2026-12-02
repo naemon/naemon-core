@@ -26,6 +26,7 @@
  */
 
 #include <check.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -347,6 +348,61 @@ START_TEST(daycache_reset_by_use_timezone)
 END_TEST
 
 /*
+ * glibc rewrites tzname[] inside localtime_r() and strftime(), in whichever
+ * thread calls them, and sets both entries to NULL before filling them in
+ * again. Broker modules log from their own threads, so the cache lookups in
+ * the main loop race with that constantly. A lookup must neither crash on a
+ * tzname[] another thread just cleared nor return a wrong day because of it.
+ */
+static volatile int tz_writer_stop;
+
+static void *tz_writer(void *arg)
+{
+	char buf[64];
+	struct tm tm_s;
+	time_t now;
+
+	while (!tz_writer_stop) {
+		now = time(NULL);
+		localtime_r(&now, &tm_s);
+		strftime(buf, sizeof(buf), "[%F %T %Z", &tm_s);
+	}
+	return NULL;
+}
+
+START_TEST(daycache_survives_concurrent_tzname_updates)
+{
+	/* 2026-07-15 12:00 UTC, an ordinary summer day in Berlin */
+	const time_t when = 1784116800L;
+	const time_t deadline = time(NULL) + 3;
+	struct reference_day ref;
+	struct cached_day cd;
+	pthread_t writer;
+	const char *failure = NULL;
+	long i;
+
+	SKIP_UNLESS_ZONE_AVAILABLE("Europe/Berlin");
+	switch_timezone("Europe/Berlin");
+	ref = reference_day_for(when);
+
+	tz_writer_stop = 0;
+	ck_assert_int_eq(0, pthread_create(&writer, NULL, tz_writer, NULL));
+	for (i = 0; failure == NULL; i++) {
+		if (!lookup_day(when + (i % 3600), &cd))
+			failure = "cache lookup failed";
+		else if (cd.midnight != ref.midnight || cd.wday != ref.wday)
+			failure = "cache returned a wrong day";
+		if ((i & 0xfffff) == 0 && time(NULL) >= deadline)
+			break;
+	}
+	tz_writer_stop = 1;
+	pthread_join(writer, NULL);
+
+	ck_assert_msg(failure == NULL, "after %ld lookups: %s", i, failure);
+}
+END_TEST
+
+/*
  * Irregular days must fall through to the uncached path, ordinary ones must be
  * served from the cache. This pins down the classification itself, so that a
  * future change cannot quietly start caching a transition day.
@@ -433,6 +489,7 @@ Suite *daycache_suite(void)
 	                    0, ARRAY_SIZE(tricky_timezones));
 	tcase_add_test(tc_sweep, daycache_notices_timezone_change);
 	tcase_add_test(tc_sweep, daycache_reset_by_use_timezone);
+	tcase_add_test(tc_sweep, daycache_survives_concurrent_tzname_updates);
 	suite_add_tcase(s, tc_sweep);
 
 	tcase_add_loop_test(tc_class, daycache_classifies_irregular_days,
