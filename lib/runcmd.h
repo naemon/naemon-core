@@ -87,6 +87,8 @@ extern int runcmd_close(int fd);
  * there are no guarantees.
  * @note The out_argv array has to be large enough to hold all strings
  * found in the command.
+ * @note The out_env array has to hold strlen(str) + 1 entries, as it
+ * takes two entries (name and value) per leading variable assignment.
  * @param[in] str The string to convert to an argument vector
  * @param[out] out_argc The number of arguments found
  * @param[out] out_argv The argument vector

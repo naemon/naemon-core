@@ -459,7 +459,12 @@ int runcmd_open(const char *cmd, int *pfd, int *pfderr)
 	if (!argv)
 		return RUNCMD_EALLOC;
 
-	env = calloc((cmdlen/3), sizeof(char *)); // environment variables use at least 3 characters as in V=<space>, so there cannot be more than len/3
+	/*
+	 * runcmd_cmd2strv() uses two entries per variable (name and value).
+	 * Each one starts at a different character of cmd (the first letter
+	 * of the name or the '='), so cmdlen + 1 entries are always enough.
+	 */
+	env = calloc(cmdlen + 1, sizeof(char *));
 	if (!env) {
 		free(argv);
 		return RUNCMD_EALLOC;

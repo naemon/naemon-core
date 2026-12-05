@@ -169,5 +169,30 @@ int main(int argc, char **argv)
 	}
 
 	r2 = t_end();
+	ret = r2 ? r2 : ret;
+	t_reset();
+	t_start("environment array sizing");
+	{
+		const char *cmd = "A=1 B= C= D= E= F= G= H= I= J= K= L= M= N= O= P= Q= R= S= T= U= V= W= X= Y= Z=26 "
+			"/bin/sh -c 'echo $A $Z'";
+		char out[BUF_SIZE] = { 0 };
+		int pfd[2] = { -1, -1 }, pfderr[2] = { -1, -1 };
+		int fd = runcmd_open(cmd, pfd, pfderr);
+		if (fd < 0) {
+			t_fail("runcmd_open(%s) returned failure: %d", cmd, fd);
+		} else {
+			ssize_t len = read(pfd[0], out, sizeof(out) - 1);
+			if (len < 0) {
+				t_fail("read returned failure: %s", strerror(errno));
+			} else {
+				out[len] = 0;
+				ok_str("1 26\n", out, "Environment assignments should not overflow their array");
+			}
+			close(pfd[0]);
+			close(pfderr[0]);
+			runcmd_close(fd);
+		}
+	}
+	r2 = t_end();
 	return r2 ? r2 : ret;
 }
