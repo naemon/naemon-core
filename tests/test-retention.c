@@ -114,6 +114,49 @@ START_TEST(retention_data_for_services_long_output)
 }
 END_TEST
 
+/* the host current_attempt must survive a retention round-trip as the integer
+   the service path already restores, not collapsed to a boolean */
+START_TEST(retention_data_for_hosts_current_attempt)
+{
+
+	hst->has_been_checked = TRUE;
+	hst->current_state = STATE_DOWN;
+	hst->state_type = SOFT_STATE;
+	hst->current_attempt = 3;
+
+	ck_assert(OK == save_state_information(0));
+
+	teardown_objects();
+	setup_objects();
+
+	ck_assert(OK == read_initial_state_information());
+	ck_assert_int_eq(hst->current_attempt, 3);
+
+}
+END_TEST
+
+/* control for the host case above: the service path restores the integer */
+START_TEST(retention_data_for_services_current_attempt)
+{
+
+	/* has_been_checked must be set: an unchecked soft-state object is
+	   promoted to hard state on load, which resets current_attempt */
+	svc->has_been_checked = TRUE;
+	svc->current_state = STATE_WARNING;
+	svc->state_type = SOFT_STATE;
+	svc->current_attempt = 2;
+
+	ck_assert(OK == save_state_information(0));
+
+	teardown_objects();
+	setup_objects();
+
+	ck_assert(OK == read_initial_state_information());
+	ck_assert_int_eq(svc->current_attempt, 2);
+
+}
+END_TEST
+
 START_TEST(retention_missing_file_is_ok)
 {
 	nm_free(retention_file);
@@ -148,7 +191,9 @@ retention_suite(void)
 	tcase_add_checked_fixture(tc_retention_data_for_services_long_output, setup, teardown);
 
 	tcase_add_test(tc_retention_data_for_hosts_long_output, retention_data_for_hosts_long_output);
+	tcase_add_test(tc_retention_data_for_hosts_long_output, retention_data_for_hosts_current_attempt);
 	tcase_add_test(tc_retention_data_for_services_long_output, retention_data_for_services_long_output);
+	tcase_add_test(tc_retention_data_for_services_long_output, retention_data_for_services_current_attempt);
 
 	suite_add_tcase(s, tc_retention_data_for_hosts_long_output);
 	suite_add_tcase(s, tc_retention_data_for_services_long_output);
