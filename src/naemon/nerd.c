@@ -138,6 +138,7 @@ static int cancel_channel_subscription(struct nerd_channel *chan, int sd)
 		if (subscr->sd == sd) {
 			cancelled++;
 			free(list);
+			free(subscr->format);
 			free(subscr);
 			if (prev) {
 				prev->next = next;
@@ -169,6 +170,7 @@ static int unsubscribe(int sd, struct nerd_channel *chan)
 		next = list->next;
 		if (subscr->sd == sd) {
 			/* found it, so remove it */
+			free(subscr->format);
 			free(subscr);
 			free(list);
 			if (!prev) {
@@ -278,6 +280,7 @@ static int nerd_deinit(void)
 			iobroker_close(nagios_iobs, subscr->sd);
 			next = list->next;
 			free(list);
+			free(subscr->format);
 			free(subscr);
 		}
 		chan->subscriptions = NULL;
