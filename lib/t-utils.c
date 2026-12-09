@@ -60,10 +60,17 @@ int t_end(void)
 	return failed ? EXIT_FAILURE : EXIT_SUCCESS;
 }
 
-static int t_okv(int success, const char *fmt, va_list ap)
+static int t_count(int success)
 {
 	passed += !!success;
 	failed += !success;
+
+	return success;
+}
+
+static int t_okv(int success, const char *fmt, va_list ap)
+{
+	t_count(success);
 
 	if (fmt && (!success || t_verbose || (t_verbose = !!getenv("TEST_VERBOSE")))) {
 		t_indent(t_depth);
@@ -83,12 +90,18 @@ int t_ok(int success, const char *fmt, ...)
 {
 	va_list ap;
 
-	if (fmt) {
-		va_start(ap, fmt);
-		t_okv(success, fmt, ap);
-		va_end(ap);
-	} else
-		t_okv(success, NULL, NULL);
+	/*
+	 * Only count when there is no format string. Passing NULL for the
+	 * va_list argument worked on x86_64, where va_list is an array and
+	 * thus decays to a pointer, but on AArch64 it is a struct passed by
+	 * value and the compiler rightly rejects it.
+	 */
+	if (!fmt)
+		return t_count(success);
+
+	va_start(ap, fmt);
+	t_okv(success, fmt, ap);
+	va_end(ap);
 
 	return success;
 }
