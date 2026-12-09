@@ -31,6 +31,7 @@ extern unsigned int nofile_limit, nproc_limit, max_apps;
 
 extern int num_check_workers;
 extern char *qh_socket_path;
+extern unsigned int qh_max_running;
 
 extern char *macro_user[MAX_USER_MACROS];
 
