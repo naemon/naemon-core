@@ -157,6 +157,49 @@ START_TEST(retention_data_for_services_current_attempt)
 }
 END_TEST
 
+/* the load path must mask service attributes with the service-specific
+   masks, not the host masks: with a host mask that excludes the override
+   bit and a service mask that does not, the retained override must still
+   survive the round-trip */
+START_TEST(retention_data_for_services_attribute_masks)
+{
+	unsigned long old_host_mask = retained_host_attribute_mask;
+	unsigned long old_service_mask = retained_service_attribute_mask;
+	unsigned long old_process_host_mask = retained_process_host_attribute_mask;
+	unsigned long old_process_service_mask = retained_process_service_attribute_mask;
+
+	/* the host mask excludes MODATTR_NORMAL_CHECK_INTERVAL, the service mask does not */
+	retained_host_attribute_mask = MODATTR_NORMAL_CHECK_INTERVAL;
+	retained_service_attribute_mask = 0;
+	retained_process_host_attribute_mask = 0;
+	retained_process_service_attribute_mask = 0;
+
+	svc->modified_attributes |= MODATTR_NORMAL_CHECK_INTERVAL;
+	svc->check_interval = 7.0;
+
+	ck_assert(OK == save_state_information(0));
+
+	teardown_objects();
+	setup_objects();
+
+	/* the load path gates the nonstatus section (which restores the
+	   check interval) and the block-close attribute reset on the freshly
+	   created object's flag, which comes from the config directive in a
+	   real daemon (default TRUE) but is unset by create_service() */
+	svc->retain_nonstatus_information = TRUE;
+
+	ck_assert(OK == read_initial_state_information());
+	ck_assert_double_eq(svc->check_interval, 7.0);
+	ck_assert(svc->modified_attributes & MODATTR_NORMAL_CHECK_INTERVAL);
+
+	retained_host_attribute_mask = old_host_mask;
+	retained_service_attribute_mask = old_service_mask;
+	retained_process_host_attribute_mask = old_process_host_mask;
+	retained_process_service_attribute_mask = old_process_service_mask;
+
+}
+END_TEST
+
 START_TEST(retention_missing_file_is_ok)
 {
 	nm_free(retention_file);
@@ -193,6 +236,7 @@ retention_suite(void)
 	tcase_add_test(tc_retention_data_for_hosts_long_output, retention_data_for_hosts_long_output);
 	tcase_add_test(tc_retention_data_for_hosts_long_output, retention_data_for_hosts_current_attempt);
 	tcase_add_test(tc_retention_data_for_services_long_output, retention_data_for_services_long_output);
+	tcase_add_test(tc_retention_data_for_services_long_output, retention_data_for_services_attribute_masks);
 	tcase_add_test(tc_retention_data_for_services_long_output, retention_data_for_services_current_attempt);
 
 	suite_add_tcase(s, tc_retention_data_for_hosts_long_output);
