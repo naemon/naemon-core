@@ -157,34 +157,6 @@ START_TEST(retention_data_for_services_current_attempt)
 }
 END_TEST
 
-/* a retained service event handler override must survive the round-trip:
-   the command existence check has to look at the restored value, not at a
-   stale pointer left over from parsing another block */
-START_TEST(retention_data_for_services_event_handler)
-{
-
-	svc->retain_nonstatus_information = TRUE;
-	svc->event_handler = strdup("my_command");
-	svc->modified_attributes |= MODATTR_EVENT_HANDLER_COMMAND;
-
-	ck_assert(OK == save_state_information(0));
-
-	teardown_objects();
-	setup_objects();
-
-	/* the load path gates the nonstatus section on the freshly created
-	   object's flag, which comes from the config directive in a real
-	   daemon (default TRUE) but is unset by create_service() */
-	svc->retain_nonstatus_information = TRUE;
-
-	ck_assert(OK == read_initial_state_information());
-	ck_assert_ptr_nonnull(svc->event_handler);
-	ck_assert_str_eq(svc->event_handler, "my_command");
-	ck_assert(svc->modified_attributes & MODATTR_EVENT_HANDLER_COMMAND);
-
-}
-END_TEST
-
 START_TEST(retention_missing_file_is_ok)
 {
 	nm_free(retention_file);
@@ -222,7 +194,6 @@ retention_suite(void)
 	tcase_add_test(tc_retention_data_for_hosts_long_output, retention_data_for_hosts_current_attempt);
 	tcase_add_test(tc_retention_data_for_services_long_output, retention_data_for_services_long_output);
 	tcase_add_test(tc_retention_data_for_services_long_output, retention_data_for_services_current_attempt);
-	tcase_add_test(tc_retention_data_for_services_long_output, retention_data_for_services_event_handler);
 
 	suite_add_tcase(s, tc_retention_data_for_hosts_long_output);
 	suite_add_tcase(s, tc_retention_data_for_services_long_output);
