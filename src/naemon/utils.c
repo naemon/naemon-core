@@ -51,6 +51,7 @@ iobroker_set *nagios_iobs = NULL;
 
 int num_check_workers = 0; /* auto-decide */
 char *qh_socket_path = NULL; /* disabled */
+unsigned int qh_max_running = 0; /* query handler connection cap; 0 = unlimited */
 
 char *ocsp_command = NULL;
 char *ochp_command = NULL;
