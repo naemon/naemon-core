@@ -140,12 +140,9 @@ AC_CHECK_FUNCS([asprintf dup2 floor ftruncate get_current_dir_name initgroups \
 	munmap pow putenv realpath regcomp select setenv strncasecmp \
 	strrchr tzset unsetenv vasprintf])
 
-# The query handler verifies a registering worker's claimed pid against the
-# process that actually connected, using SO_PEERCRED on the accepted unix
-# socket. Linux and Solaris expose the peer credential as struct ucred; the
-# BSDs and macOS as struct xucred. Detect whichever is available so the
-# verification compiles everywhere; where neither works the claimed pid is
-# trusted as before.
+# Detect whether "ucred" for Linux/Solaris or "xucred" for BSDs and macOS is
+# available and compiling. This is used as target struct in getsocketopt calls
+# using SO_PEERCRED, to validate worker pids.
 AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#define _GNU_SOURCE
 #include <sys/types.h>
 #include <sys/socket.h>]], [[struct ucred uc; socklen_t ul = sizeof(uc);
