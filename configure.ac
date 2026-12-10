@@ -143,17 +143,26 @@ AC_CHECK_FUNCS([asprintf dup2 floor ftruncate get_current_dir_name initgroups \
 # Detect whether "ucred" for Linux/Solaris or "xucred" for BSDs and macOS is
 # available and compiling. This is used as target struct in getsocketopt calls
 # using SO_PEERCRED, to validate worker pids.
-AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#define _GNU_SOURCE
-#include <sys/types.h>
-#include <sys/socket.h>]], [[struct ucred uc; socklen_t ul = sizeof(uc);
-getsockopt(0, SOL_SOCKET, SO_PEERCRED, &uc, &ul);]])],
-[AC_DEFINE([HAVE_SO_PEERCRED_UCRED], [1], [Define if SO_PEERCRED yields a struct ucred peer credential])],
-[AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <sys/types.h>
-#include <sys/un.h>
-#include <sys/socket.h>]], [[struct xucred uc; socklen_t ul = sizeof(uc);
-getsockopt(0, SOL_SOCKET, SO_PEERCRED, &uc, &ul);]])],
-[AC_DEFINE([HAVE_SO_PEERCRED_XUCRED], [1], [Define if SO_PEERCRED yields a struct xucred peer credential])],
-[])])
+AC_COMPILE_IFELSE(
+	[AC_LANG_PROGRAM(
+		[[	#define _GNU_SOURCE
+			#include <sys/types.h>
+			#include <sys/socket.h> ]],
+		[[	struct ucred uc; socklen_t ul = sizeof(uc);
+			getsockopt(0, SOL_SOCKET, SO_PEERCRED, &uc, &ul); ]]
+	)],
+	[AC_DEFINE([HAVE_SO_PEERCRED_UCRED], [1], [Define if SO_PEERCRED yields a struct ucred peer credential])],
+	[AC_COMPILE_IFELSE(
+		[AC_LANG_PROGRAM(
+			[[	#include <sys/types.h>
+				#include <sys/un.h>
+				#include <sys/socket.h>]],
+			[[	struct xucred uc; socklen_t ul = sizeof(uc);
+				getsockopt(0, SOL_SOCKET, SO_PEERCRED, &uc, &ul);]]
+		)],
+		[AC_DEFINE([HAVE_SO_PEERCRED_XUCRED], [1], [Define if SO_PEERCRED yields a struct xucred peer credential])],[]
+	)]
+)
 
 # Determine the system init.d directory
 AC_ARG_WITH([initdir],
