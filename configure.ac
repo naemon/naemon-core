@@ -140,6 +140,24 @@ AC_CHECK_FUNCS([asprintf dup2 floor ftruncate get_current_dir_name initgroups \
 	munmap pow putenv realpath regcomp select setenv strncasecmp \
 	strrchr tzset unsetenv vasprintf])
 
+# The query handler verifies a registering worker's claimed pid against the
+# process that actually connected, using SO_PEERCRED on the accepted unix
+# socket. Linux and Solaris expose the peer credential as struct ucred; the
+# BSDs and macOS as struct xucred. Detect whichever is available so the
+# verification compiles everywhere; where neither works the claimed pid is
+# trusted as before.
+AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#define _GNU_SOURCE
+#include <sys/types.h>
+#include <sys/socket.h>]], [[struct ucred uc; socklen_t ul = sizeof(uc);
+getsockopt(0, SOL_SOCKET, SO_PEERCRED, &uc, &ul);]])],
+[AC_DEFINE([HAVE_SO_PEERCRED_UCRED], [1], [Define if SO_PEERCRED yields a struct ucred peer credential])],
+[AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <sys/types.h>
+#include <sys/un.h>
+#include <sys/socket.h>]], [[struct xucred uc; socklen_t ul = sizeof(uc);
+getsockopt(0, SOL_SOCKET, SO_PEERCRED, &uc, &ul);]])],
+[AC_DEFINE([HAVE_SO_PEERCRED_XUCRED], [1], [Define if SO_PEERCRED yields a struct xucred peer credential])],
+[])])
+
 # Determine the system init.d directory
 AC_ARG_WITH([initdir],
 [AS_HELP_STRING([--with-initdir],
