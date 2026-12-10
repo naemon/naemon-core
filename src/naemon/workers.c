@@ -20,6 +20,8 @@
 #include "lib/worker.h"
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 
 /* perfect hash function for wproc response codes */
 #include "wpres-phash.h"
@@ -548,6 +550,8 @@ static int register_worker(int sd, char *buf, unsigned int len)
 	int i, is_global = 1;
 	struct kvvec *info;
 	struct wproc_worker *worker;
+	pid_t peer_pid = 0, declared_pid = 0;
+	int have_peer = 0;
 
 	g_return_val_if_fail(specialized_workers != NULL, ERROR);
 
@@ -560,6 +564,51 @@ static int register_worker(int sd, char *buf, unsigned int len)
 		return 500;
 	}
 
+	/*
+	 * Verify the claimed identity before trusting it. The pid a worker
+	 * registers with is later used for liveness probes, kill/reap and
+	 * result attribution, so a peer that claims another process's pid must
+	 * not be able to make the daemon act on that claim. SO_PEERCRED on the
+	 * accepted socket yields the pid of the process that really connected.
+	 */
+#if defined(HAVE_SO_PEERCRED_UCRED)
+	{
+		struct ucred uc;
+		socklen_t ul = sizeof(uc);
+		if (getsockopt(sd, SOL_SOCKET, SO_PEERCRED, &uc, &ul) == 0) {
+			peer_pid = uc.pid;
+			have_peer = 1;
+		}
+	}
+#elif defined(HAVE_SO_PEERCRED_XUCRED)
+	{
+		struct xucred uc;
+		socklen_t ul = sizeof(uc);
+		if (getsockopt(sd, SOL_SOCKET, SO_PEERCRED, &uc, &ul) == 0) {
+			peer_pid = uc.cr_pid;
+			have_peer = 1;
+		}
+	}
+#endif
+	/* where neither peer-credential mechanism is available, have_peer stays
+	   0 and the claimed pid is trusted as before */
+
+	/* reject a registration whose claimed pid does not match the connecting
+	   process, before any worker state is set up */
+	for (i = 0; i < info->kv_pairs; i++) {
+		struct key_value *kv = &info->kv[i];
+		if (!strcmp(kv->key, "pid")) {
+			declared_pid = atoi(kv->value);
+			if (have_peer && declared_pid != peer_pid) {
+				nm_log(NSLOG_RUNTIME_WARNING, "wproc: Rejecting registration from connecting pid %d: claimed pid %d does not match\n", (int)peer_pid, (int)declared_pid);
+				kvvec_destroy(info, 0);
+				free(worker);
+				return 400;
+			}
+			break;
+		}
+	}
+
 	worker->sd = sd;
 	worker->bq = nm_bufferqueue_create();
 
@@ -570,8 +619,6 @@ static int register_worker(int sd, char *buf, unsigned int len)
 		struct key_value *kv = &info->kv[i];
 		if (!strcmp(kv->key, "name")) {
 			worker->name = nm_strdup(kv->value);
-		} else if (!strcmp(kv->key, "pid")) {
-			worker->pid = atoi(kv->value);
 		} else if (!strcmp(kv->key, "max_jobs")) {
 			worker->max_jobs = atoi(kv->value);
 		} else if (!strcmp(kv->key, "plugin")) {
@@ -591,6 +638,10 @@ static int register_worker(int sd, char *buf, unsigned int len)
 			worker->wp_list = command_handlers;
 		}
 	}
+
+	/* store the verified pid of the connecting process; fall back to the
+	   claimed pid only where no peer-credential mechanism is available */
+	worker->pid = have_peer ? peer_pid : declared_pid;
 
 	if (!worker->max_jobs) {
 		/*
