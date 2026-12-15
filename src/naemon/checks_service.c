@@ -313,7 +313,7 @@ static void handle_service_check_event(struct nm_event_execution_properties *evp
 					if(!keep_running) {
 						if (service_skip_check_host_down_status >= 0) {
 							temp_service->current_state = service_skip_check_host_down_status;
-							if (strstr(temp_service->plugin_output, "(host is down)") == NULL) {
+							if (temp_service->plugin_output != NULL && strstr(temp_service->plugin_output, "(host is down)") == NULL) {
 								char *old_output = nm_strdup(temp_service->plugin_output);
 								nm_free(temp_service->plugin_output);
 								nm_asprintf(&temp_service->plugin_output, "(host is down) was: %s", old_output);
