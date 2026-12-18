@@ -127,6 +127,7 @@ int open_command_file(void)
 {
 	struct stat st;
 	int result = 0;
+	mode_t old_umask;
 
 	/* if we're not checking external commands, don't do anything */
 	if (check_external_commands == FALSE)
@@ -136,8 +137,9 @@ int open_command_file(void)
 	if (command_file_created == TRUE)
 		return OK;
 
-	/* reset umask (group needs write permissions) */
-	umask(S_IWOTH);
+	/* reset umask (group needs write permissions); remember the ambient
+	   value so every exit path can restore it */
+	old_umask = umask(S_IWOTH);
 
 	/* use existing FIFO if possible */
 	if (!(stat(command_file, &st) != -1 && (st.st_mode & S_IFIFO))) {
@@ -146,18 +148,27 @@ int open_command_file(void)
 		if ((result = mkfifo(command_file, S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP)) != 0) {
 
 			nm_log(NSLOG_RUNTIME_ERROR, "Error: Could not create external command file '%s' as named pipe: (%d) -> %s.  If this file already exists and you are sure that another copy of Naemon is not running, you should delete this file.\n", command_file, errno, strerror(errno));
+			umask(old_umask);
 			return ERROR;
 		}
 	}
 
 	/* open the command file for reading (non-blocked) - O_TRUNC flag cannot be used due to errors on some systems */
 	/* NOTE: file must be opened read-write for poll() to work */
-	if ((command_file_fd = open(command_file, O_RDWR | O_NONBLOCK)) < 0) {
+	/* O_CLOEXEC: plugins and command handlers must not inherit the command
+	   FIFO; they reach the command plane only by deliberately opening it */
+	if ((command_file_fd = open(command_file, O_RDWR | O_NONBLOCK | O_CLOEXEC)) < 0) {
 
 		nm_log(NSLOG_RUNTIME_ERROR, "Error: Could not open external command file for reading via open(): (%d) -> %s\n", errno, strerror(errno));
 
+		umask(old_umask);
 		return ERROR;
 	}
+
+	/* restore the ambient umask so the relaxed value does not leak into the
+	   daemon: files created later (retention.dat, rotated logs, status.dat)
+	   would otherwise inherit umask(S_IWOTH) */
+	umask(old_umask);
 
 	/* set a flag to remember we already created the file */
 	command_file_created = TRUE;
