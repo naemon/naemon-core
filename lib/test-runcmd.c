@@ -97,6 +97,12 @@ int main(int argc, char **argv)
 {
 	int ret, r2;
 
+	/*
+	 * The expected output is what GNU echo prints without interpreting
+	 * backslashes, which it does interpret if POSIXLY_CORRECT is set.
+	 */
+	unsetenv("POSIXLY_CORRECT");
+
 	runcmd_init();
 	t_set_colors(0);
 	t_start("exec output comparison");
