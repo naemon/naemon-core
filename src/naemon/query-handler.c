@@ -26,8 +26,11 @@ struct query_handler {
 static struct query_handler *qhandlers;
 static int qh_listen_sock = -1; /* the listening socket */
 static unsigned int qh_running;
-static unsigned int qh_max_running = 0; /* defaults to unlimited */
 static GHashTable *qh_table;
+
+/* Maximum bytes a single connection may queue before its request is rejected
+   with 413; bounds the memory retained by one client's pipelined volume. */
+#define QH_MAX_QUEUED_BYTES (1024 * 1024)
 
 /* the echo service. stupid, but useful for testing */
 static int qh_echo(int sd, char *buf, unsigned int len)
@@ -99,6 +102,7 @@ static int qh_input(int sd, int events, void *bq_)
 	char *buf, *space;
 	struct query_handler *qh;
 	char *handler = NULL, *query = NULL;
+	int keepalive;
 
 	result = nm_bufferqueue_read(bq, sd);
 	/* disconnect? */
@@ -118,66 +122,88 @@ static int qh_input(int sd, int events, void *bq_)
 	 * will be thrown.
 	 */
 
-	/* Use data up to the first nul byte */
-	nm_bufferqueue_unshift_to_delim(bq, "\0", 1, &len, (void **)&buf);
-	if (!buf)
+	/* Bound the bytes queued for this connection so a client that
+	   pipelines far ahead cannot retain unbounded memory. */
+	if (nm_bufferqueue_get_available(bq) > QH_MAX_QUEUED_BYTES) {
+		nsock_printf(sd, "413: Too much pipelined data queued");
+		nm_bufferqueue_destroy(bq);
+		iobroker_close(nagios_iobs, sd);
+		qh_running--;
 		return 0;
-
-	/* Identify handler part and any magic query bytes */
-	if (*buf == '@' || *buf == '#') {
-		handler = buf + 1;
-	} else {
-		handler = buf;
 	}
 
-	/* Locate query (if any) */
-	if ((space = strchr(buf, ' '))) {
-		*space = 0;
-		query = space + 1;
-		query_len = len - ((unsigned long)query - (unsigned long)buf);
-	} else {
-		query = "";
-		query_len = 0;
-	}
+	/* Process every complete request buffered so far, not just one, so a
+	   pipelined burst is drained per event instead of being retained until
+	   the next write or close. */
+	while (1) {
+		/* Use data up to the first nul byte */
+		nm_bufferqueue_unshift_to_delim(bq, "\0", 1, &len, (void **)&buf);
+		if (!buf)
+			break; /* no complete request left; done with this event */
 
-	/* locate the handler */
-	if (!(qh = qh_find_handler(handler))) {
-		/* not found. that's a 404 */
-		nsock_printf(sd, "404: %s: No such handler", handler);
+		/* Identify handler part and any magic query bytes */
+		if (*buf == '@' || *buf == '#') {
+			handler = buf + 1;
+		} else {
+			handler = buf;
+		}
+		keepalive = (*buf == '@');
+
+		/* Locate query (if any) */
+		if ((space = strchr(buf, ' '))) {
+			*space = 0;
+			query = space + 1;
+			query_len = len - ((unsigned long)query - (unsigned long)buf);
+		} else {
+			query = "";
+			query_len = 0;
+		}
+
+		/* locate the handler */
+		if (!(qh = qh_find_handler(handler))) {
+			/* not found. that's a 404 */
+			nsock_printf(sd, "404: %s: No such handler", handler);
+			nm_free(buf);
+			iobroker_close(nagios_iobs, sd);
+			nm_bufferqueue_destroy(bq);
+			qh_running--;
+			return 0;
+		}
+
+		/* strip trailing newlines */
+		while (query_len > 0 && (query[query_len - 1] == 0 || query[query_len - 1] == '\n'))
+			query[--query_len] = 0;
+
+		/* now pass the query to the handler */
+		if ((result = qh->handler(sd, query, query_len)) >= 100) {
+			nsock_printf_nul(sd, "%d: %s", result, qh_strerror(result));
+		}
+
 		nm_free(buf);
-		iobroker_close(nagios_iobs, sd);
-		nm_bufferqueue_destroy(bq);
-		return 0;
-	}
 
-	/* strip trailing newlines */
-	while (query_len > 0 && (query[query_len - 1] == 0 || query[query_len - 1] == '\n'))
-		query[--query_len] = 0;
+		if (result >= 300 || !keepalive) {
+			/* error code or one-shot query */
+			iobroker_close(nagios_iobs, sd);
+			nm_bufferqueue_destroy(bq);
+			qh_running--;
+			return 0;
+		}
 
-	/* now pass the query to the handler */
-	if ((result = qh->handler(sd, query, query_len)) >= 100) {
-		nsock_printf_nul(sd, "%d: %s", result, qh_strerror(result));
-	}
-
-	if (result >= 300 || *buf != '@') {
-		/* error code or one-shot query */
-		nm_free(buf);
-		iobroker_close(nagios_iobs, sd);
-		nm_bufferqueue_destroy(bq);
-		return 0;
-	}
-	nm_free(buf);
-
-	/* check for magic handler codes */
-	switch (result) {
-	case QH_CLOSE: /* oneshot handler */
-	case -1:       /* general error */
-		iobroker_close(nagios_iobs, sd);
-	/* fallthrough */
-	case QH_TAKEOVER: /* handler takes over */
-	case 101:         /* switch protocol (takeover + message) */
-		nm_bufferqueue_destroy(bq);
-		break;
+		/* check for magic handler codes */
+		switch (result) {
+		case QH_CLOSE: /* oneshot handler */
+		case -1:       /* general error */
+			iobroker_close(nagios_iobs, sd);
+			nm_bufferqueue_destroy(bq);
+			qh_running--;
+			return 0;
+		case QH_TAKEOVER: /* handler takes over */
+		case 101:         /* switch protocol (takeover + message) */
+			nm_bufferqueue_destroy(bq);
+			qh_running--;
+			return 0;
+		}
+		/* keepalive (@): loop again to process the next buffered request */
 	}
 	return 0;
 }
