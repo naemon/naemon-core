@@ -1505,11 +1505,12 @@ int xrddefault_read_state_information(void)
 
 								/* make sure the check command still exists... */
 								tempval = nm_strdup(val);
-								temp_command = find_bang_command(temp_ptr);
+								temp_command = find_bang_command(tempval);
 								if (temp_command && tempval) {
 									nm_free(temp_service->event_handler);
 									temp_service->event_handler = tempval;
 								} else {
+									nm_free(tempval);
 									temp_service->modified_attributes &= ~MODATTR_EVENT_HANDLER_COMMAND;
 								}
 							}
