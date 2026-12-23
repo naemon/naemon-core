@@ -135,6 +135,9 @@ command_file=@localstatedir@/naemon.cmd
 
 #query_socket=@localstatedir@/naemon.qh
 
+# Maximum number of concurrent query handler connections; 0 means unlimited.
+#qh_max_running=0
+
 
 
 # LOCK FILE

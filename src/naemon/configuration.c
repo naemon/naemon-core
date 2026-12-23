@@ -132,7 +132,9 @@ read_config_file(const char *main_config_file, nagios_macros *mac)
 		else if (!strcmp(variable, "query_socket")) {
 			nm_free(qh_socket_path);
 			qh_socket_path = nspath_absolute(value, config_rel_path);
-		} else if (!strcmp(variable, "log_file")) {
+		} else if (!strcmp(variable, "qh_max_running"))
+			qh_max_running = strtoul(value, NULL, 0);
+		else if (!strcmp(variable, "log_file")) {
 
 			if (strlen(value) > MAX_FILENAME_LENGTH - 1) {
 				nm_asprintf(&error_message, "Log file is too long");
