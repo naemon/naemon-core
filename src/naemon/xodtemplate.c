@@ -908,9 +908,16 @@ static int xodtemplate_end_object_definition(void)
 	case XODTEMPLATE_CONTACTGROUP:
 		xod_check_complete(contactgroup);
 		break;
-	case XODTEMPLATE_HOST:
-		xod_check_complete(host);
+	case XODTEMPLATE_HOST: {
+		xodtemplate_host *xhost = (xodtemplate_host *)xodtemplate_current_object;
+
+		/* host_name identifies the host, while name only names a template.
+		 * Registered hosts without host_name are skipped by registration,
+		 * so reject them instead of silently dropping them. */
+		if (xhost->register_object && !xhost->host_name)
+			return ERROR;
 		break;
+	}
 	case XODTEMPLATE_HOSTGROUP:
 		xod_check_complete(hostgroup);
 		break;

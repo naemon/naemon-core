@@ -6,6 +6,7 @@ use warnings;
 use strict;
 use Test::More;
 use File::Temp qw(tempfile);
+use File::Basename;
 
 my $buildroot=".";
 if (defined $ENV{builddir}) {
@@ -17,7 +18,7 @@ my $etc = "$buildroot/t/etc";
 my $precache = "$buildroot/t/var/objects.precache";
 
 my $options = $> == 0 ? '--allow-root' : '';
-plan tests => 17;
+plan tests => 28;
 
 my $output = `$naemon $options -v "$etc/naemon.cfg"`;
 if ($? == 0) {
@@ -98,5 +99,44 @@ for my $case (
 	} else {
 		ok($? == 0 && $output !~ /Nothing specified for illegal_macro_output_chars/,
 		   "$name is accepted without a missing-value warning");
+	}
+}
+
+# a registered host requires host_name, while name only names a template
+my ($hstmp, $hstmpname) = tempfile('host-name-XXXXXX', DIR => $etc, UNLINK => 1);
+my $hstmpbase = basename($hstmpname);
+my $maincfg = $config;
+$maincfg =~ s/^cfg_file=.*$/cfg_file=$hstmpbase/m;
+for my $case (
+	['name only, register omitted',
+	 "define host {\n\tname\thost-template\n\taddress\t192.168.1.1\n\tmax_check_attempts 2\n}\n", 1],
+	['name only, register 1',
+	 "define host {\n\tname\thost-template\n\tregister\t1\n\taddress\t192.168.1.1\n\tmax_check_attempts 2\n}\n", 1],
+	['name only, register 0',
+	 "define host {\n\tname\thost-template\n\tregister\t0\n\taddress\t192.168.1.1\n\tmax_check_attempts 2\n}\n", 0],
+	['host_name only',
+	 "define host {\n\thost_name\thost1\n\taddress\t192.168.1.1\n\tmax_check_attempts 2\n}\n", 0],
+	['name and host_name',
+	 "define host {\n\tname\thost-template\n\thost_name\thost1\n\taddress\t192.168.1.1\n\tmax_check_attempts 2\n}\n", 0],
+	['no identifier, register omitted',
+	 "define host {\n\taddress\t192.168.1.1\n\tmax_check_attempts 2\n}\n", 1],
+	['no identifier, register 1',
+	 "define host {\n\tregister\t1\n\taddress\t192.168.1.1\n\tmax_check_attempts 2\n}\n", 1],
+) {
+	my ($name, $body, $bad) = @$case;
+	seek($hstmp, 0, 0) or die $!;
+	truncate($hstmp, 0) or die $!;
+	print $hstmp $body;
+	$hstmp->flush;
+	my ($mcfg, $mcfgname) = tempfile('host-main-XXXXXX', DIR => $etc, UNLINK => 1);
+	print $mcfg $maincfg;
+	$mcfg->flush;
+	my $output = `$naemon $options -v "$mcfgname" 2>&1`;
+	my $rc = ($? >> 8) & 0xff;
+	if ($bad) {
+		isnt($rc, 0, "validation rejects host with no host_name ($name)");
+		like($output, "/Could not complete object definition/", "$name: error is reported");
+	} else {
+		is($rc, 0, "validation accepts host definition ($name): $output");
 	}
 }
